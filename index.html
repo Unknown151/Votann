@@ -628,7 +628,7 @@
             </div>
         </div>
     </header>
-    <div class="version-line" id="version-line">11th Edition - Version 0.11.0</div>
+    <div class="version-line" id="version-line">11th Edition - Version 0.11.1</div>
     <main class="container">
         <div id="units-tab" class="tab-content active" role="tabpanel" aria-label="Army view">
             <div id="units-container"><div class="loading">Loading units...</div></div>
@@ -1750,6 +1750,20 @@ function importOfficialList(text) {
         if (!pu.unitId) { warnings.push(`Unknown unit “${pu.name}” skipped.`); return; }
         if (pu.group && pu.role) (groups[pu.group] ||= {})[pu.role] = pu;
         if (pu.warlord) notes.push(`Warlord: ${pu.name}`);
+    });
+    // The official app sometimes lists a Bodyguard in an "Attached Unit" block without its
+    // Leader (the leader shows up under CHARACTERS instead). If exactly one datasheet can lead
+    // that unit and an unattached copy of it is in the export, attach it (e.g. Berehk → Beserks).
+    Object.values(groups).forEach(g => {
+        if (!g.bodyguard || g.leader) return;
+        const possible = Object.values(units).filter(u => (u.canLead || []).includes(g.bodyguard.unitId));
+        if (possible.length !== 1) return;
+        const taken = new Set(Object.values(groups).map(x => x.leader).filter(Boolean));
+        const L = parsed.units.find(x => x.unitId === possible[0].id && !x.role && !taken.has(x));
+        if (!L) return;
+        L.role = 'leader';
+        g.leader = L;
+        notes.push(`${L.name} attached to ${g.bodyguard.name} — the export listed them separately, and ${L.name} is the only possible leader.`);
     });
 
     const instances = [], pointsRows = [];
