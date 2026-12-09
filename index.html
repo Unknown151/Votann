@@ -425,6 +425,19 @@
         .config-total-value{font-family:'Share Tech Mono',monospace;font-size:1.1rem;color:var(--gold-bright);font-weight:700}
         .config-add-btn{width:36px;height:36px;background:var(--gold);border:none;border-radius:4px;color:var(--bg);font-size:1.5rem;font-weight:700;cursor:pointer;touch-action:manipulation;display:flex;align-items:center;justify-content:center;transition:all .15s ease}
         .config-add-btn:hover{background:var(--gold-bright)}
+        @media (max-width:400px){.config-share-btn{padding:0 .45rem}}
+        .import-help{font-size:.85rem;margin:0 0 .6rem}
+        .import-textarea{width:100%;min-height:240px;box-sizing:border-box;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:4px;padding:.5rem;font-family:'Share Tech Mono',monospace;font-size:.75rem;resize:vertical}
+        .import-textarea:focus{outline:none;border-color:var(--gold)}
+        .import-actions{display:flex;justify-content:flex-end;margin-top:.6rem}
+        .import-table{width:100%;border-collapse:collapse;font-size:.8rem;margin:.6rem 0}
+        .import-table th,.import-table td{text-align:left;padding:.25rem .35rem;border-bottom:1px solid var(--border)}
+        .import-table th:not(:first-child),.import-table td:not(:first-child){text-align:right;white-space:nowrap}
+        .import-table tfoot td{font-weight:bold;border-bottom:none}
+        .import-table tr.import-up td:last-child{color:var(--red)}
+        .import-table tr.import-down td:last-child{color:var(--green)}
+        .import-warn-title{color:var(--gold);font-weight:bold;margin:.6rem 0 .2rem}
+        .import-list{margin:.2rem 0 .4rem 1.1rem;padding:0;font-size:.8rem}
         .config-share-btn{height:36px;padding:0 .75rem;background:transparent;border:1px solid var(--border);border-radius:4px;color:var(--text2);font-size:.65rem;font-family:'Orbitron',sans-serif;cursor:pointer;touch-action:manipulation;transition:all .15s ease;white-space:nowrap}
         .config-share-btn:hover{border-color:var(--gold);color:var(--gold)}
         .config-share-btn.copied{border-color:var(--green);color:var(--green)}
@@ -615,7 +628,7 @@
             </div>
         </div>
     </header>
-    <div class="version-line" id="version-line">11th Edition - Version 0.10.0</div>
+    <div class="version-line" id="version-line">11th Edition - Version 0.11.0</div>
     <main class="container">
         <div id="units-tab" class="tab-content active" role="tabpanel" aria-label="Army view">
             <div id="units-container"><div class="loading">Loading units...</div></div>
@@ -728,6 +741,7 @@
                 <input class="points-limit-input" id="points-limit-input" type="number" min="0" max="9999" placeholder="limit" title="Set points limit" onchange="setPointsLimit(this.value)" onblur="setPointsLimit(this.value)">
                 <button class="config-share-btn" id="share-btn" onclick="shareArmyUrl()" aria-label="Share army list URL">Share</button>
                 <button class="config-share-btn" id="export-btn" onclick="exportArmyText()" aria-label="Export army list as text">Export</button>
+                <button class="config-share-btn" id="import-btn" onclick="showImportDialog()" aria-label="Import a list from the official app">Import</button>
                 <button class="config-add-btn" onclick="openUnitPicker()" aria-label="Add unit to army">+</button>
             </div>
             <div class="points-bar" id="points-bar" style="display:none"><div class="points-bar-fill" id="points-bar-fill"></div></div>
@@ -1442,6 +1456,7 @@ function packArmy() {
             if (inst.ygWargear) p.yg = inst.ygWargear;
             if (inst.selectedWargear?.length) p.g = inst.selectedWargear;
             if (inst.leaderWargear?.length) p.lw = inst.leaderWargear;
+            if (inst.leaderWeapons) p.LW = inst.leaderWeapons;
             // Only store weapon states that differ from the unit default
             const defWeapons = {};
             if (unit?.weapons) {
@@ -1484,6 +1499,7 @@ function unpackArmy(packed) {
             leaderId: p.l || null,
             enhancementId: p.e || null,
             leaderWargear: p.lw || null,
+            leaderWeapons: p.LW || null,
             selectedWargear: p.g || [],
             split: !!p.sp,
             splitWeapons: p.sw || null,
@@ -1546,7 +1562,7 @@ function exportArmyText() {
         if (instance.leaderId && units[instance.leaderId]) {
             const leaderPts = (units[instance.leaderId].points || 0) +
                 (instance.enhancementId && enhancements[instance.enhancementId] ? enhancements[instance.enhancementId].points : 0);
-            const leaderInst = { ...instance, unitId: instance.leaderId, modelCount: 1, leaderId: null, weapons: {} };
+            const leaderInst = { ...instance, unitId: instance.leaderId, modelCount: 1, leaderId: null, weapons: instance.leaderWeapons || {} };
             const bodyguardPts = calculateInstancePoints({ ...instance, leaderId: null, enhancementId: null });
             const bodyguardUnit = units[instance.unitId];
             const bodyguardCount = instance.modelCount || bodyguardUnit?.models || 1;
@@ -1577,6 +1593,277 @@ function exportArmyText() {
         btn.classList.add('copied');
         setTimeout(() => { btn.textContent = 'Export'; btn.classList.remove('copied'); }, 2000);
     });
+}
+
+// ===== Import from the official Warhammer 40,000 app's text export =====
+// Build the list in the official app (so it's validated there), export it as text, paste it
+// here. Units, attachments, model counts, weapons, wargear, enhancements, detachments and
+// game size are carried over into a NEW saved list; anything we can't map is reported.
+
+// Compare names loosely: no accents, case, punctuation or "(…)" suffixes.
+function importNorm(s) {
+    return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '')
+        .toLowerCase().replace(/\([^)]*\)/g, '').replace(/[^a-z0-9]+/g, '');
+}
+// Multi-profile weapons ("L7 missile launcher – blast") match on the part before the dash.
+function importWeaponBase(name) { return importNorm(String(name).split(' – ')[0]); }
+
+function parseOfficialExport(text) {
+    const res = { title: '', titlePoints: 0, metaLines: [], gameSize: null, units: [] };
+    const HEADER = /^(.+?)\s*\((\d+)\s*(?:points|pts)\)\s*$/i;
+    const SIZE = /^(Incursion|Strike Force|Onslaught|Combat Patrol)\s*\((\d+)\s*points\)/i;
+    let inBody = false, group = null, cur = null;
+    for (const raw of text.replace(/\r/g, '').split('\n')) {
+        let t = raw.trim();
+        if (!t) continue;
+        if (/^Exported with/i.test(t)) break;
+        const indent = raw.replace(/\t/g, '  ').match(/^\s*/)[0].length;
+        const bullet = /^[•·*]\s*/.test(t);
+        if (bullet) t = t.replace(/^[•·*]\s*/, '');
+        const isItem = /^\d+\s*x\s+/i.test(t);
+        if (!bullet && !isItem) {
+            const size = t.match(SIZE);
+            if (size) { res.gameSize = { label: size[1], points: +size[2] }; continue; }
+            const head = t.match(HEADER);
+            if (head && !inBody && !res.title) { res.title = head[1]; res.titlePoints = +head[2]; continue; }
+            if (head) {
+                inBody = true;
+                cur = { name: head[1], points: +head[2], group, role: null, warlord: false, enhancement: null, items: [], extras: [] };
+                res.units.push(cur);
+                continue;
+            }
+            const grp = t.match(/^Attached Units?\s*(\d+)?$/i);
+            if (grp) { inBody = true; group = grp[1] ? `g${grp[1]}` : null; cur = null; continue; }
+            if (/[A-Z]/.test(t) && t === t.toUpperCase()) { inBody = true; group = null; cur = null; continue; }
+            if (!inBody) { res.metaLines.push(t); continue; }
+        }
+        if (!cur) continue;
+        let m;
+        if ((m = t.match(/^Attached as:\s*(Leader|Bodyguard)/i))) { cur.role = m[1].toLowerCase(); continue; }
+        if (/^Warlord$/i.test(t)) { cur.warlord = true; continue; }
+        if ((m = t.match(/^Enhancements?:\s*(.+?)\s*(\([^)]*\))?$/i))) { cur.enhancement = m[1]; continue; }
+        if ((m = t.match(/^(\d+)\s*x\s+(.+)$/i))) { cur.items.push({ n: +m[1], name: m[2].trim(), indent, bullet }); continue; }
+        cur.extras.push(t);
+    }
+    // A bullet followed by deeper bullets is a model line ("• 9x Hearthkyn Warrior");
+    // everything else is equipment, tagged with the model line it sits under.
+    res.units.forEach(u => {
+        let model = null;
+        u.items.forEach((it, i) => {
+            const next = u.items[i + 1];
+            it.isModel = !!(it.bullet && next && next.bullet && next.indent > it.indent);
+            if (it.isModel) model = it;
+            else it.model = model && it.indent > model.indent ? model.name : null;
+        });
+    });
+    return res;
+}
+
+function findEnhancementByName(name) {
+    const n = importNorm(name);
+    return Object.keys(enhancements).find(id => importNorm(enhancements[id].name) === n) || null;
+}
+
+// Turn one parsed unit into weapons / wargear / model count for our unit data.
+function mapExportedUnit(pu, unitId, warnings) {
+    const unit = units[unitId];
+    const out = { modelCount: null, weapons: null, exclusives: [], hkWargear: null, ygWargear: null, enhancementId: null };
+    const modelLines = pu.items.filter(i => i.isModel);
+    const gear = pu.items.filter(i => !i.isModel);
+    if (modelLines.length) out.modelCount = modelLines.reduce((s, i) => s + i.n, 0);
+
+    const enhName = pu.enhancement || pu.extras.find(x => findEnhancementByName(x));
+    if (enhName) {
+        out.enhancementId = findEnhancementByName(enhName);
+        if (!out.enhancementId) warnings.push(`${pu.name}: enhancement “${enhName}” isn't in this app.`);
+    }
+
+    // Wargear (crests, scanners…) matched against this unit's own wargear lists
+    const wargearIds = [...(unit.wargear || []), ...(unit.wargearExclusiveChoices || [])];
+    const wargearFor = name => wargearIds.find(id => importNorm(abilities[id]?.name) === importNorm(name));
+    const bases = new Set([...(unit.weapons?.ranged || []), ...(unit.weapons?.melee || [])].map(w => importWeaponBase(w.name)));
+    const unknown = [];
+    const counts = {};
+    gear.forEach(it => {
+        const b = importNorm(it.name);
+        const wg = wargearFor(it.name);
+        if (wg) { if ((unit.wargearExclusiveChoices || []).includes(wg) && !out.exclusives.includes(wg)) out.exclusives.push(wg); return; }
+        if (findEnhancementByName(it.name)) { out.enhancementId = out.enhancementId || findEnhancementByName(it.name); return; }
+        counts[b] = (counts[b] || 0) + it.n;
+        if (!bases.has(b) && unitId !== 'hearthkyn-warriors') unknown.push(it.name);
+    });
+
+    if (unitId === 'hearthkyn-warriors') {
+        const wg = defaultHkWargear();
+        const theyn = gear.filter(i => importNorm(i.model) === 'theyn');
+        const crew = gear.filter(i => importNorm(i.model) !== 'theyn' && !wargearFor(i.name));
+        const has = (list, n) => list.some(i => importNorm(i.name) === n);
+        const STD = ['autochpatternboltpistol', 'autochpatternbolter', 'ionblaster', 'closecombatweapon'];
+        wg.theynRanged = has(theyn, 'ionblaster') ? 'ion' : has(theyn, 'autochpatternbolter') ? 'bolter' : 'pistol';
+        wg.theynMelee = theyn.some(i => !STD.includes(importNorm(i.name)) && !wargearFor(i.name) && !/pistol/i.test(i.name));
+        const n = key => crew.filter(i => importNorm(i.name) === key).reduce((s, i) => s + i.n, 0);
+        wg.ion = n('ionblaster');
+        wg.knives = n('plasmaknife');
+        const specials = Object.entries(HK_SPECIAL_OPTIONS).filter(([, o]) => n(importNorm(o.label)) > 0).map(([k]) => k);
+        wg.special1 = specials[0] || null;
+        wg.special2 = specials[1] || null;
+        const known = new Set([...STD, 'plasmaknife', ...Object.values(HK_SPECIAL_OPTIONS).map(o => importNorm(o.label))]);
+        crew.forEach(i => { if (!known.has(importNorm(i.name))) unknown.push(i.name); });
+        out.hkWargear = wg;
+    } else if (unitId === 'hernkyn-yaegirs') {
+        out.ygWargear = { ...defaultYgWargear(), swaps: counts['boltrevolver'] || 0, magna: !!counts['magnacoilrifle'], apm: !!counts['apmlauncher'] };
+    }
+
+    if (unknown.length) {
+        warnings.push(`${pu.name}: not on this app's datasheet — ${[...new Set(unknown)].join(', ')}. Kept the default loadout.`);
+        out.hkWargear = null; // fall back to the default loadout
+        out.ygWargear = null;
+    } else if (!out.hkWargear && !out.ygWargear) {
+        out.weapons = {};
+        [...(unit.weapons?.ranged || []), ...(unit.weapons?.melee || [])].forEach(w => {
+            const c = counts[importWeaponBase(w.name)] || 0;
+            out.weapons[generateWeaponKey(w)] = { equipped: c > 0, count: c };
+        });
+    }
+    return out;
+}
+
+function importOfficialList(text) {
+    const parsed = parseOfficialExport(text);
+    const warnings = [], notes = [];
+    if (!parsed.units.length) return { error: 'No units found — paste the full text from the official app’s export.' };
+
+    // Detachments: any known detachment name in the header lines (not the list title)
+    const meta = importNorm(parsed.metaLines.join(' '));
+    const detIds = Object.keys(DETACHMENTS)
+        .filter(id => meta.includes(importNorm(DETACHMENTS[id].name)))
+        .sort((a, b) => meta.indexOf(importNorm(DETACHMENTS[a].name)) - meta.indexOf(importNorm(DETACHMENTS[b].name)));
+    if (!detIds.length) warnings.push('No detachment recognised — pick detachments in the Builder.');
+
+    const unitIdByName = {};
+    Object.values(units).forEach(u => { unitIdByName[importNorm(u.name)] = u.id; });
+
+    // Pair leaders with bodyguards inside each "Attached Unit N" block
+    const groups = {};
+    parsed.units.forEach(pu => {
+        pu.unitId = unitIdByName[importNorm(pu.name)] || null;
+        if (!pu.unitId) { warnings.push(`Unknown unit “${pu.name}” skipped.`); return; }
+        if (pu.group && pu.role) (groups[pu.group] ||= {})[pu.role] = pu;
+        if (pu.warlord) notes.push(`Warlord: ${pu.name}`);
+    });
+
+    const instances = [], pointsRows = [];
+    let n = 1;
+    const make = (pu, mapped) => {
+        const inst = createUnitInstance(pu.unitId);
+        inst.instanceId = `inst-${n++}`;
+        if (mapped.modelCount) {
+            inst.modelCount = mapped.modelCount;
+            if (!getUnitSizes(units[pu.unitId]).includes(mapped.modelCount)) warnings.push(`${pu.name}: ${mapped.modelCount} models isn't a size this app knows.`);
+        }
+        if (mapped.weapons) inst.weapons = mapped.weapons;
+        if (mapped.exclusives.length) inst.selectedWargear = mapped.exclusives;
+        if (mapped.hkWargear) inst.hkWargear = mapped.hkWargear;
+        if (mapped.ygWargear) inst.ygWargear = mapped.ygWargear;
+        if (mapped.enhancementId) inst.enhancementId = mapped.enhancementId;
+        return inst;
+    };
+    const used = new Set();
+    parsed.units.forEach(pu => {
+        if (!pu.unitId || used.has(pu)) return;
+        const g = pu.group ? groups[pu.group] : null;
+        if (g && g.leader && g.bodyguard && (pu === g.leader || pu === g.bodyguard)) {
+            const L = g.leader, B = g.bodyguard;
+            used.add(L); used.add(B);
+            if (!(units[L.unitId].canLead || []).includes(B.unitId)) {
+                warnings.push(`${L.name} can't lead ${B.name} in this app — imported separately.`);
+                [L, B].forEach(x => { const i = make(x, mapExportedUnit(x, x.unitId, warnings)); instances.push(i); pointsRows.push({ inst: i, label: x.name, official: x.points }); });
+                return;
+            }
+            const inst = make(B, mapExportedUnit(B, B.unitId, warnings));
+            const lm = mapExportedUnit(L, L.unitId, warnings);
+            inst.leaderId = L.unitId;
+            if (lm.exclusives.length) inst.leaderWargear = lm.exclusives;
+            if (lm.weapons) inst.leaderWeapons = lm.weapons;
+            if (lm.enhancementId) inst.enhancementId = lm.enhancementId;
+            instances.push(inst);
+            pointsRows.push({ inst, label: `${L.name} + ${B.name}`, official: L.points + B.points });
+            return;
+        }
+        if (g && pu.role === 'bodyguard' && !g.leader) notes.push(`${pu.name} is listed as a Bodyguard with no Leader in the export — imported unattached.`);
+        used.add(pu);
+        const inst = make(pu, mapExportedUnit(pu, pu.unitId, warnings));
+        instances.push(inst);
+        pointsRows.push({ inst, label: pu.name, official: pu.points });
+    });
+
+    // Enhancements must come from the imported detachments
+    instances.forEach(inst => {
+        const e = inst.enhancementId && enhancements[inst.enhancementId];
+        if (!e) return;
+        const dets = Array.isArray(e.detachment) ? e.detachment : (e.detachment ? [e.detachment] : []);
+        if (dets.length && !dets.some(d => detIds.includes(d))) {
+            warnings.push(`${e.name} isn't from the imported detachments — removed.`);
+            inst.enhancementId = null;
+        }
+    });
+    instances.forEach(inst => ensureGuidedWargear(inst));
+
+    return {
+        name: parsed.title || 'Imported List',
+        detachments: detIds,
+        pointsLimit: parsed.gameSize?.points || 0,
+        gameSizeLabel: parsed.gameSize?.label || '',
+        // The title's "(N points)" is the game size, so total the unit lines instead
+        officialTotal: parsed.units.filter(u => u.unitId).reduce((t, u) => t + u.points, 0),
+        instances, pointsRows, warnings, notes
+    };
+}
+
+function showImportDialog() {
+    mtitle.textContent = 'Import List';
+    mtype.textContent = 'From the official Warhammer 40,000 app';
+    mdesc.innerHTML = `
+        <p class="import-help">In the official app, open your list → <strong>Export</strong> → copy the text, then paste it below. It's imported as a <strong>new list</strong>; your current lists aren't touched.</p>
+        <textarea id="import-text" class="import-textarea" placeholder="Paste the exported list here…" spellcheck="false"></textarea>
+        <div class="import-actions"><button class="config-share-btn" onclick="runImport()">Import as new list</button></div>`;
+    modal.classList.add('show');
+    modal.setAttribute('aria-hidden', 'false');
+    document.body.style.overflow = 'hidden';
+    setTimeout(() => document.getElementById('import-text')?.focus(), 50);
+}
+
+function runImport() {
+    const text = document.getElementById('import-text')?.value || '';
+    const r = importOfficialList(text);
+    if (r.error) { showToast(r.error, 'error', 4000); return; }
+
+    savedLists.push({ name: r.name, armyList: r.instances, nextInstanceId: r.instances.length + 1, detachments: r.detachments, pointsLimit: r.pointsLimit });
+    switchToList(savedLists.length - 1);
+    saveCurrentList();
+
+    // Report: points as this app costs them (copy escalation, latest dataslate) vs the export
+    const byId = id => armyList.find(i => i.instanceId === id);
+    let ourTotal = 0;
+    const rows = r.pointsRows.map(row => {
+        const pts = calculateInstancePoints(byId(row.inst.instanceId) || row.inst);
+        ourTotal += pts;
+        const diff = pts - row.official;
+        const cls = diff ? (diff > 0 ? 'import-up' : 'import-down') : '';
+        return `<tr class="${cls}"><td>${escHtml(row.label)}</td><td>${row.official}</td><td>${pts}${diff ? ` <span>(${diff > 0 ? '+' : ''}${diff})</span>` : ''}</td></tr>`;
+    }).join('');
+    const dets = r.detachments.map(id => DETACHMENTS[id].name).join(' + ') || 'None';
+    const list = items => items.length ? `<ul class="import-list">${items.map(x => `<li>${escHtml(x)}</li>`).join('')}</ul>` : '';
+
+    mtitle.textContent = 'Import Complete';
+    mtype.textContent = `${r.instances.length} units imported into “${r.name}”`;
+    mdesc.innerHTML = `
+        <p><strong>Detachments:</strong> ${escHtml(dets)}${r.gameSizeLabel ? `<br><strong>Game size:</strong> ${escHtml(r.gameSizeLabel)} (${r.pointsLimit} pts, ${detachmentPointBudget()} DP)` : ''}</p>
+        ${r.notes.length ? list(r.notes) : ''}
+        <table class="import-table"><thead><tr><th>Unit</th><th>Official app</th><th>This app</th></tr></thead>
+        <tbody>${rows}</tbody>
+        <tfoot><tr><td>Total</td><td>${r.officialTotal || '—'}</td><td>${ourTotal}</td></tr></tfoot></table>
+        ${r.warnings.length ? `<p class="import-warn-title">Check these:</p>${list(r.warnings)}` : '<p>Everything mapped cleanly.</p>'}`;
 }
 
 // Load army list from URL hash (if present)
@@ -1717,7 +2004,9 @@ function duplicateUnit(instanceId) {
         split: source.split || false,
         splitWeapons: source.splitWeapons ? JSON.parse(JSON.stringify(source.splitWeapons)) : null,
         hkWargear: source.hkWargear ? JSON.parse(JSON.stringify(source.hkWargear)) : null,
-        ygWargear: source.ygWargear ? JSON.parse(JSON.stringify(source.ygWargear)) : null
+        ygWargear: source.ygWargear ? JSON.parse(JSON.stringify(source.ygWargear)) : null,
+        leaderWargear: source.leaderWargear ? [...source.leaderWargear] : null,
+        leaderWeapons: source.leaderWeapons ? JSON.parse(JSON.stringify(source.leaderWeapons)) : null
     };
     // Insert clone right after the source
     const idx = armyList.indexOf(source);
@@ -2160,7 +2449,7 @@ function renderLedUnitCard(ledUnit) {
                     ${renderUnitHeader(leader)}
                     ${renderUnitStats(leaderStats)}
                     ${renderDefensiveRow(displayLeader, false, null, ledInlineEnh)}
-                    ${renderWeapons(leader.weapons, leaderInheritedAbilities, leaderAppliesTo, furyActive, closestActive, closestBonuses, firebaseActive, optimalAppActiveLeader)}
+                    ${renderWeapons(instance?.leaderWeapons ? getFilteredWeapons(leader, instance.leaderWeapons) : leader.weapons, leaderInheritedAbilities, leaderAppliesTo, furyActive, closestActive, closestBonuses, firebaseActive, optimalAppActiveLeader)}
                     ${renderAbilities(displayLeader, enhancement)}
                 </div>
                 <div class="card-section">
@@ -3330,6 +3619,7 @@ function setInstanceLeader(instanceId, leaderId) {
     if (instance) {
         const oldLeader = instance.leaderId;
         instance.leaderId = leaderId || null;
+        if (oldLeader !== instance.leaderId) instance.leaderWeapons = null;
         // Clear enhancement if leader is removed or changed to Epic Hero
         if (!leaderId || (units[leaderId]?.isEpicHero)) {
             instance.enhancementId = null;

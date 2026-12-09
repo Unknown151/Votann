@@ -602,3 +602,19 @@ replaces a bolt shotgun; swaps are clamped to models minus specials). Choices li
 "Split Assignment" picks the half for each special and how many swaps go to half A
 (clamped so half B always fits the remainder). `ensureGuidedWargear()` runs both the
 Hearthkyn and Yaegir ensure/derive steps.
+
+### Importing from the official app
+The Builder's **Import** button (`showImportDialog()` → `runImport()`) takes the text export
+from the official Warhammer 40,000 app and creates a **new saved list**.
+`parseOfficialExport()` reads the title, header lines (detachments, game size), section headers
+(`Attached Unit N`, `CHARACTERS`, …) and each unit's `Nx …` lines. A bullet followed by deeper
+bullets is a model line (summed into `modelCount`); everything else is equipment.
+`mapExportedUnit()` matches names loosely (`importNorm`: accents/case/punctuation-insensitive;
+multi-profile weapons match on the part before " – "). Equipment becomes weapon counts,
+exclusive wargear choices, enhancements, or for Hearthkyn/Yaegirs the guided `hkWargear` /
+`ygWargear` slots. Leader + Bodyguard in the same `Attached Unit` block become one instance
+with `leaderId`; the leader's loadout goes in `instance.leaderWeapons`, an optional override
+that the led-unit card and text export use instead of the datasheet default (persisted as
+`LW`, cleared when the leader changes). Unknown units or weapons are reported, not guessed,
+and the report compares the official app's points with this app's.
+
