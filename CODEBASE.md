@@ -34,7 +34,7 @@ data/
 |---|---|---|---|
 | `armyList` | `Array<Instance>` | `[]` | Active army list — all added unit instances |
 | `nextInstanceId` | `Number` | `1` | Auto-increment ID for new instances |
-| `selectedDetachments` | `Array<String>` | `['hearthband']` | Active detachment IDs (limited by `DETACHMENT_POINTS`) |
+| `selectedDetachments` | `Array<String>` | `['hearthband']` | Active detachment IDs (limited by `detachmentPointBudget()`) |
 | `savedLists` | `Array<SavedList>` | `[]` | All saved list slots: `{ name, armyList, nextInstanceId, detachments, pointsLimit }` |
 | `currentListSlot` | `Number` | `0` | Index into `savedLists` for the active slot |
 | `pointsLimit` | `Number` | `0` | Points cap for the active list (0 = no limit) |
@@ -239,13 +239,16 @@ const DETACHMENTS = {
 
 ### Detachment Points (DP) customizer
 
-- Every army has a fixed budget of `DETACHMENT_POINTS` (3 DP).
+- The DP budget scales with game size via `detachmentPointBudget()` / `DP_BUDGET_BY_SIZE`:
+  a points limit of 1–1,000 (Incursion) gives 2 DP; above 1,000, or no limit set, gives 3 DP.
+  Lowering the limit never removes detachments — the panel shows an over-budget warning instead,
+  and `setPointsLimit()` toasts when the budget changes.
 - `selectedDetachments` is an **array** of active detachment IDs (was a single `selectedDetachment` string before v0.1.0).
 - `toggleDetachment(id)` adds/removes a detachment, enforced by `canAddDetachment(id)`: the DP cost must fit in `dpRemaining()` and its `unique` group must be free (`uniqueGroupTaken`).
 - Helpers: `isDetachmentActive(id)`, `dpSpent()`, `dpRemaining()`.
 - Enhancements and stratagems are available when their `detachment` is in `selectedDetachments` (`isDetachmentActive`). Removing a detachment drops orphaned enhancements (`clearOrphanedEnhancements`) and resets its quick-buffs (`resetDetachmentBuffs`).
 - Persistence: saved lists store a `detachments` array; the URL pack stores `d` as an array. Both migrate the old single-string form on load.
-- The header banner shows `dpSpent()/DETACHMENT_POINTS DP` and opens `showDetachmentRules()` (lists every active detachment's rule).
+- The header banner shows `dpSpent()/detachmentPointBudget() DP` and opens `showDetachmentRules()` (lists every active detachment's rule).
 
 ---
 

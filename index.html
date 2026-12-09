@@ -469,6 +469,7 @@
         .detachment-customizer-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:.6rem}
         .dp-counter{font-family:'Share Tech Mono',monospace;font-size:.75rem;color:var(--gold);background:rgba(212,168,75,.12);padding:.15rem .55rem;border-radius:4px}
         .dp-counter.over{color:var(--red);background:rgba(204,0,68,.12)}
+        .dp-over-note{margin:.4rem 0 .2rem;padding:.4rem .6rem;border-left:3px solid var(--red);background:rgba(204,0,68,.08);color:var(--red);font-size:.8rem;border-radius:4px}
         .dp-card-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:.5rem}
         .dp-card{position:relative;text-align:left;padding:0;border:1px solid var(--border);border-radius:6px;background:var(--bg3);cursor:pointer;overflow:hidden;transition:all .15s;color:var(--text)}
         .dp-card:hover{border-color:var(--gold-dark)}
@@ -614,7 +615,7 @@
             </div>
         </div>
     </header>
-    <div class="version-line" id="version-line">11th Edition - Version 0.8.1</div>
+    <div class="version-line" id="version-line">11th Edition - Version 0.9.0</div>
     <main class="container">
         <div id="units-tab" class="tab-content active" role="tabpanel" aria-label="Army view">
             <div id="units-container"><div class="loading">Loading units...</div></div>
@@ -1008,8 +1009,17 @@ const DETACHMENTS = {
         ruleDescription: '<em>Detachment rule to be added.</em>'
     }
 };
-// Detachment Points: every army has a fixed pool to spend on detachments.
-const DETACHMENT_POINTS = 3;
+// Detachment Points: the pool to spend on detachments scales with game size.
+// Incursion (up to 1,000 pts) gets 2 DP; Strike Force and larger (or no limit set) get 3 DP.
+const DP_BUDGET_BY_SIZE = [
+    { maxPoints: 1000, dp: 2, label: 'Incursion' },
+    { maxPoints: Infinity, dp: 3, label: 'Strike Force' }
+];
+function dpBudgetTier() {
+    if (!(pointsLimit > 0)) return DP_BUDGET_BY_SIZE[DP_BUDGET_BY_SIZE.length - 1];
+    return DP_BUDGET_BY_SIZE.find(t => pointsLimit <= t.maxPoints);
+}
+function detachmentPointBudget() { return dpBudgetTier().dp; }
 // Category → accent colour for the card banner.
 const DETACHMENT_CATEGORIES = {
     'Disruption': '#36506f',
@@ -1028,7 +1038,7 @@ let selectedDetachments = ['hearthband'];
 
 function isDetachmentActive(id) { return selectedDetachments.includes(id); }
 function dpSpent() { return selectedDetachments.reduce((s, id) => s + (DETACHMENTS[id]?.dp || 0), 0); }
-function dpRemaining() { return DETACHMENT_POINTS - dpSpent(); }
+function dpRemaining() { return detachmentPointBudget() - dpSpent(); }
 function uniqueGroupTaken(group, exceptId) {
     if (!group) return false;
     return selectedDetachments.some(id => id !== exceptId && DETACHMENTS[id]?.unique === group);
@@ -1058,15 +1068,15 @@ function saveDetachment() {
 }
 function updateDetachmentBanner() {
     const el = document.getElementById('det-btn-dp');
-    if (el) el.textContent = `${dpSpent()}/${DETACHMENT_POINTS} DP`;
+    if (el) el.textContent = `${dpSpent()}/${detachmentPointBudget()} DP`;
 }
 // Show the rules of all active detachments in the shared modal.
 function showDetachmentRules() {
     const active = selectedDetachments.map(id => DETACHMENTS[id]).filter(Boolean);
     mtitle.textContent = 'Detachment Rules';
-    mtype.textContent = `${dpSpent()} / ${DETACHMENT_POINTS} DP used`;
+    mtype.textContent = `${dpSpent()} / ${detachmentPointBudget()} DP used`;
     if (!active.length) {
-        mdesc.innerHTML = '<p>No detachments selected. Pick detachments in the Builder tab — you have 3 Detachment Points to spend.</p>';
+        mdesc.innerHTML = `<p>No detachments selected. Pick detachments in the Builder tab — you have ${detachmentPointBudget()} Detachment Points to spend.</p>`;
     } else {
         mdesc.innerHTML = active.map(d =>
             `<div style="margin-bottom:1rem"><strong>${escHtml(d.name)}</strong> <span style="color:var(--text3);font-size:.85em">(${d.dp} DP · ${escHtml(detachmentCategories(d).join(' · '))})</span><br>${d.ruleDescription}</div>`
@@ -1143,7 +1153,7 @@ function toggleDetachment(id) {
         clearOrphanedEnhancements();
     } else {
         if (d.dp > dpRemaining()) {
-            showToast(`Not enough Detachment Points — ${d.name} costs ${d.dp} DP, ${dpRemaining()} left.`, 'warn');
+            showToast(`Not enough Detachment Points — ${d.name} costs ${d.dp} DP, ${Math.max(0, dpRemaining())} left.`, 'warn');
             return;
         }
         if (uniqueGroupTaken(d.unique)) {
@@ -1364,11 +1374,25 @@ function renameCurrentList(name) {
 
 function setPointsLimit(value) {
     const v = parseInt(value) || 0;
-    pointsLimit = v > 0 ? v : 0;
+    const newLimit = v > 0 ? v : 0;
+    const prevBudget = detachmentPointBudget();
+    const changed = newLimit !== pointsLimit;
+    pointsLimit = newLimit;
     const input = document.getElementById('points-limit-input');
     if (input) input.value = pointsLimit || '';
     saveCurrentList();
     updateConfigPoints();
+    if (!changed) return;
+    const budget = detachmentPointBudget();
+    if (budget !== prevBudget) {
+        updateDetachmentBanner();
+        renderConfigurationTab();
+        if (dpSpent() > budget) {
+            showToast(`${dpBudgetTier().label} games allow ${budget} DP — your detachments use ${dpSpent()}. Remove one to fit.`, 'warn', 5000);
+        } else {
+            showToast(`Detachment Points: ${budget} (${dpBudgetTier().label}).`, 'success');
+        }
+    }
 }
 
 // Encode army list into a shareable URL
@@ -2527,7 +2551,8 @@ function toggleDetachmentPanel() {
 }
 function renderDetachmentSelector() {
     const spent = dpSpent();
-    const overBudget = spent > DETACHMENT_POINTS;
+    const budget = detachmentPointBudget();
+    const overBudget = spent > budget;
     const collapsed = detachmentPanelCollapsed;
 
     // Sorted by name so the layout matches the published detachment list
@@ -2564,14 +2589,15 @@ function renderDetachmentSelector() {
             <div class="detachment-customizer-head" onclick="toggleDetachmentPanel()">
                 <span class="detachment-selector-label">Detachments</span>
                 <span class="det-head-right">
-                    <span class="dp-counter ${overBudget ? 'over' : ''}">${spent} / ${DETACHMENT_POINTS} DP</span>
+                    <span class="dp-counter ${overBudget ? 'over' : ''}" title="${escHtml(dpBudgetTier().label)}: ${budget} DP">${spent} / ${budget} DP</span>
                     <span class="det-collapse-chevron ${collapsed ? 'collapsed' : ''}">▾</span>
                 </span>
             </div>
+            ${overBudget ? `<div class="dp-over-note">Over budget — a ${pointsLimit.toLocaleString('en-GB')}-pt ${escHtml(dpBudgetTier().label)} game allows ${budget} DP. Remove a detachment.</div>` : ''}
             ${collapsed
                 ? `<div class="detachment-collapsed-summary">${escHtml(selectedNames)}</div>`
                 : `<div class="dp-card-grid">${cards}</div>
-                   ${previews || '<div class="detachment-empty-note">Select detachments above — you have 3 Detachment Points to spend.</div>'}`}
+                   ${previews || '<div class="detachment-empty-note">Select detachments above — you have ${budget} Detachment Points to spend.</div>'}`}
         </div>
     `;
 }

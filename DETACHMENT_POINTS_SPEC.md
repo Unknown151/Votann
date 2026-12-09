@@ -8,8 +8,8 @@ plain JS, but the model and rules apply to any stack.
 
 ## 1. Concept
 
-Instead of choosing a **single** detachment, the army is given a fixed pool of
-**Detachment Points (DP)** — default **3**. The player toggles on any combination of
+Instead of choosing a **single** detachment, the army is given a pool of
+**Detachment Points (DP)** — **2** at Incursion (≤ 1,000 pts), **3** at Strike Force and up. The player toggles on any combination of
 detachments whose DP costs sum to **≤ the budget**. Every selected detachment
 contributes its **rule**, its **stratagems**, and its **enhancements** simultaneously.
 
@@ -250,5 +250,21 @@ Also provide:
    in *every* load path: localStorage, saved lists, and shareable URLs.
 5. **Empty selection is valid** (0 DP spent). Don't force a default at runtime except when
    there is genuinely no stored value to migrate.
-6. **DP budget is a constant** here (3). If it ever needs to vary (per game size, per
-   faction), make `DETACHMENT_POINTS` a value on the list/army object instead of a global.
+6. **DP budget scales with game size.** Derive it from the list's points limit rather than
+   storing it, so it can never get out of sync:
+
+   ```js
+   const DP_BUDGET_BY_SIZE = [
+     { maxPoints: 1000,     dp: 2, label: 'Incursion' },
+     { maxPoints: Infinity, dp: 3, label: 'Strike Force' },
+   ];
+   function detachmentPointBudget() {
+     if (!(pointsLimit > 0)) return 3;           // no limit set → full budget
+     return DP_BUDGET_BY_SIZE.find(t => pointsLimit <= t.maxPoints).dp;
+   }
+   ```
+
+   Use `detachmentPointBudget()` everywhere the snippets above say `DETACHMENT_POINTS`.
+   When the limit drops below what's already selected, **don't silently drop detachments** —
+   keep them, flag the counter red with an "over budget" note, and let the player choose
+   which to remove (adding is already blocked because `dpRemaining()` is ≤ 0).
