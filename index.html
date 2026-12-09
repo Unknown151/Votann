@@ -628,7 +628,7 @@
             </div>
         </div>
     </header>
-    <div class="version-line" id="version-line">11th Edition - Version 0.11.1</div>
+    <div class="version-line" id="version-line">11th Edition - Version 0.11.2</div>
     <main class="container">
         <div id="units-tab" class="tab-content active" role="tabpanel" aria-label="Army view">
             <div id="units-container"><div class="loading">Loading units...</div></div>
@@ -1801,7 +1801,8 @@ function importOfficialList(text) {
             if (lm.weapons) inst.leaderWeapons = lm.weapons;
             if (lm.enhancementId) inst.enhancementId = lm.enhancementId;
             instances.push(inst);
-            pointsRows.push({ inst, label: `${L.name} + ${B.name}`, official: L.points + B.points });
+            const enhName = inst.enhancementId ? ` (${enhancements[inst.enhancementId]?.name})` : '';
+            pointsRows.push({ inst, label: `${L.name}${enhName} + ${B.name}`, official: L.points + B.points });
             return;
         }
         if (g && pu.role === 'bodyguard' && !g.leader) notes.push(`${pu.name} is listed as a Bodyguard with no Leader in the export — imported unattached.`);
@@ -1828,8 +1829,10 @@ function importOfficialList(text) {
         detachments: detIds,
         pointsLimit: parsed.gameSize?.points || 0,
         gameSizeLabel: parsed.gameSize?.label || '',
-        // The title's "(N points)" is the game size, so total the unit lines instead
-        officialTotal: parsed.units.filter(u => u.unitId).reduce((t, u) => t + u.points, 0),
+        // The title's "(N points)" is the official app's own list total; also sum the unit
+        // lines, since the two don't always agree.
+        officialTotal: parsed.titlePoints || 0,
+        officialLinesTotal: parsed.units.filter(u => u.unitId).reduce((t, u) => t + u.points, 0),
         instances, pointsRows, warnings, notes
     };
 }
@@ -1867,6 +1870,11 @@ function runImport() {
         return `<tr class="${cls}"><td>${escHtml(row.label)}</td><td>${row.official}</td><td>${pts}${diff ? ` <span>(${diff > 0 ? '+' : ''}${diff})</span>` : ''}</td></tr>`;
     }).join('');
     const dets = r.detachments.map(id => DETACHMENTS[id].name).join(' + ') || 'None';
+    const official = r.officialTotal || r.officialLinesTotal;
+    if (r.officialTotal && r.officialTotal !== r.officialLinesTotal) {
+        r.warnings.unshift(`The official app's total is ${r.officialTotal} pts, but its unit lines add up to ${r.officialLinesTotal} pts (${r.officialLinesTotal - r.officialTotal > 0 ? '+' : ''}${r.officialLinesTotal - r.officialTotal}). Check the list in the official app.`);
+    }
+    if (r.pointsLimit && ourTotal > r.pointsLimit) r.warnings.unshift(`This app costs the list at ${ourTotal} pts — over the ${r.pointsLimit} pts limit.`);
     const list = items => items.length ? `<ul class="import-list">${items.map(x => `<li>${escHtml(x)}</li>`).join('')}</ul>` : '';
 
     mtitle.textContent = 'Import Complete';
@@ -1876,7 +1884,7 @@ function runImport() {
         ${r.notes.length ? list(r.notes) : ''}
         <table class="import-table"><thead><tr><th>Unit</th><th>Official app</th><th>This app</th></tr></thead>
         <tbody>${rows}</tbody>
-        <tfoot><tr><td>Total</td><td>${r.officialTotal || '—'}</td><td>${ourTotal}</td></tr></tfoot></table>
+        <tfoot><tr><td>Total</td><td>${official || '—'}</td><td>${ourTotal}</td></tr></tfoot></table>
         ${r.warnings.length ? `<p class="import-warn-title">Check these:</p>${list(r.warnings)}` : '<p>Everything mapped cleanly.</p>'}`;
 }
 
