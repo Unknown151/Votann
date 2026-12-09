@@ -27,7 +27,7 @@
   "hearthfyre-arsenal-rule": {
     "name": "Hearthfyre Arsenal",
     "type": "Detachment Rule — Hearthfyre Arsenal",
-    "description": "<strong>Forge Masters:</strong> At the end of your Command phase, you gain <strong>1YP</strong> for each objective marker you control that is not within your deployment zone and has one or more <strong>IRON-MASTER</strong> and/or <strong>MEMNYR STRATEGIST</strong> models from your army within range of it (to a maximum of <strong>2YP</strong> gained from this Detachment rule per turn).<br><br><strong>Optimal Application:</strong> In your Shooting phase, each time a <strong>BRÔKHYR</strong>, <strong>IRONKIN STEELJACKS</strong> or <strong>ARKANYST EVALUATOR</strong> unit from your army is selected to shoot, you can spend <strong>1YP</strong>. If you do, until the end of the phase, each time a model in that unit makes an attack, <strong>re-roll a Hit roll of 1</strong>."
+    "description": "<strong>Optimal Application:</strong> At the end of your Command phase, you gain <strong>1YP</strong> for each objective marker you control that is not within your deployment zone.<br><br>• Friendly <strong>BRÔKHYR</strong>, <strong>IRONKIN STEELJACKS</strong> and <strong>ARKANYST EVALUATOR</strong> units' attacks can <strong>re-roll Hit rolls of 1</strong>.<br><br>• In your Shooting phase, when a friendly <strong>LEAGUES OF VOTANN</strong> unit is <strong>selected to shoot</strong>, you can spend <strong>1YP</strong>. If you do, that unit's attacks can <strong>re-roll Hit rolls of 1</strong>."
   },
   "assault": {
     "name": "Assault",
@@ -200,10 +200,10 @@
     "type": "Ability — Ûthar",
     "description": "Once per turn, you can spend <strong>1YP</strong> to change one Hit roll, one Wound roll or one saving throw made for this model to an <strong>unmodified 6</strong>."
   },
-  "grim-efficiency": {
-    "name": "Grim Efficiency",
+  "tactical-leader": {
+    "name": "Tactical Leader",
     "type": "Ability — Ûthar",
-    "description": "Once per battle round, when a friendly <strong>LEAGUES OF VOTANN</strong> unit within 12\" of this model is targeted with a Stratagem, this model can use this ability. If it does, reduce the CP cost of that use of that Stratagem by <strong>1CP</strong>."
+    "description": "<strong>Once per battle round, per army:</strong> When you target this unit with a <strong>Core Stratagem</strong>, that use is <strong>-1CP</strong>."
   },
   "decisive-destruction": {
     "name": "Decisive Destruction",
@@ -299,7 +299,7 @@
   "sagitaur-transport": {
     "name": "Sagitaur Transport",
     "type": "Ability — Sagitaur",
-    "description": "This model has a transport capacity of <strong>6 LEAGUES OF VOTANN INFANTRY</strong> models. It cannot transport <strong>ARTILLERY</strong>, <strong>EXO-ARMOUR</strong>, <strong>EXO-FRAME</strong> or <strong>IRONKIN STEELJACKS</strong> models.<br><br>At the start of the Declare Battle Formations step, you can select one <strong>HEARTHKYN WARRIORS</strong> unit from your army that has not been split. If you do, that unit is split into two units, each containing as equal a number of models as possible (when splitting a unit in this way, make a note of which models form each of the two new units). One of these units must start the battle embarked within this <strong>TRANSPORT</strong>; the other can start the battle embarked within another <strong>TRANSPORT</strong>, or it can be deployed as a separate unit."
+    "description": "This model has a transport capacity of <strong>6 LEAGUES OF VOTANN INFANTRY</strong> models. It cannot transport <strong>ARTILLERY</strong>, <strong>EXOARMOUR</strong>, <strong>EXOFRAME</strong> or <strong>IRONKIN STEELJACKS</strong> models.<br><br>At the start of the Declare Battle Formations step, you can select one <strong>HEARTHKYN WARRIORS</strong> unit from your army that has not been split. If you do, that unit is split into two units, each containing as equal a number of models as possible (when splitting a unit in this way, make a note of which models form each of the two new units). One of these units must start the battle embarked within this <strong>TRANSPORT</strong>; the other can start the battle embarked within another <strong>TRANSPORT</strong>, or it can be deployed as a separate unit."
   },
   "kapricus-carrier-transport": {
     "name": "Kapricus Carrier Transport",
@@ -356,7 +356,7 @@
   "science-guild-support": {
     "name": "Science Guild Support",
     "type": "Ability — Arkanyst Evaluator",
-    "description": "While this model is within 3\" of one or more other friendly <strong>LEAGUES OF VOTANN INFANTRY</strong> units (excluding units with the Lone Operative ability), this model has the <strong>Lone Operative</strong> ability."
+    "description": "While this model is within 3\" of one or more other friendly <strong>LEAGUES OF VOTANN INFANTRY</strong> units (excluding units with the Lone Operative ability), this model has the <strong>Lone Operative</strong> ability.<br><br><em>FAQ: if the only other unit within 3\" is another <strong>ARKANYST EVALUATOR</strong>, this model does <strong>not</strong> gain Lone Operative.</em>"
   },
   "resource-transmutation": {
     "name": "Resource Transmutation",
@@ -372,7 +372,7 @@
   "unhinged-vengeance": {
     "name": "Unhinged Vengeance",
     "type": "Ability — Buri Aegnirssen",
-    "description": "In your opponent's Shooting phase, each time an enemy unit has shot, if this model lost one or more wounds as a result of those attacks, this model can make a Vengeance move. To do so, roll one D6 and add 2 to the result: it moves a number of inches up to this result, but it must end that move as close as possible to the closest enemy unit (excluding <strong>AIRCRAFT</strong>). When doing so, it can be moved within Engagement Range of that enemy unit. This model cannot make a Vengeance move while it is Battle-shocked or within Engagement Range of one or more enemy units, and can only make one Vengeance move per phase."
+    "description": "In your opponent's Shooting phase, when an enemy unit has shot, if this model lost one or more wounds as a result of those attacks, this unit can make a <strong>surge move</strong> of up to <strong>D6+2\"</strong>."
   },
   "brokhyr-guild-support": {
     "name": "Brôkhyr Guild Support",
@@ -399,7 +399,7 @@
   "predictive-guidance": {
     "name": "Predictive Guidance",
     "type": "Ability — Memnyr Strategist",
-    "description": "Once per battle round, when you target this unit with the <strong>Fire Overwatch</strong> or <strong>Heroic Intervention</strong> Stratagem, you can use this ability. If you do, that use of that Stratagem is <strong>-1CP</strong>."
+    "description": "Once per battle round, when you target this unit with the <strong>Fire Overwatch</strong>/<strong>Heroic Intervention</strong> Stratagem, you can use this ability. If you do, that use of that Stratagem is <strong>-1CP</strong>."
   },
   "cyberstimms": {
     "name": "Cyberstimms",
@@ -440,7 +440,7 @@
   "pragmatic-hunters": {
     "name": "Pragmatic Hunters",
     "type": "Ability — Hernkyn Yaegirs",
-    "description": "Once per turn, when an enemy unit ends a Normal, Advance or Fall Back move within <strong>9\"</strong> of this unit, it can make a Normal move of up to <strong>D6\"</strong>."
+    "description": "In your opponent's Movement phase, if an enemy unit ends a move within <strong>8\"</strong> of this unit, if this unit is not within Engagement Range of one or more enemy units, this unit can make a Normal move of up to <strong>D6\"</strong>."
   },
   "purge-response": {
     "name": "Purge Response",
@@ -490,5 +490,20 @@
     "type": "Ability — Berehk Stornbröw",
     "phases": ["charge"],
     "description": "You can target this model's unit with the <strong>Heroic Intervention</strong> Stratagem for <strong>0CP</strong>, and can do so even if you have already targeted a different unit with that Stratagem this phase."
+  },
+  "strategic-commander": {
+    "name": "Strategic Commander",
+    "type": "Faction Ability",
+    "description": "<em>Through experience, instinct or artifice, some leaders are capable of orchestrating exceptional strategic conquests.</em><br><br>At the start of the battle round, if a model with this ability is your <strong>WARLORD</strong>, gain <strong>1CP</strong>."
+  },
+  "hekaton-transport": {
+    "name": "Hekaton Transport",
+    "type": "Ability — Hekaton Land Fortress",
+    "description": "This model has a transport capacity of <strong>14 LEAGUES OF VOTANN INFANTRY</strong> models. Each <strong>EXOARMOUR</strong>, <strong>EXOFRAME</strong> or <strong>IRONKIN STEELJACKS</strong> model takes up the space of <strong>2 models</strong>. It cannot transport <strong>ARTILLERY</strong> models."
+  },
+  "persecution-prospect-rule": {
+    "name": "Persecution Prospect",
+    "type": "Detachment Rule — Persecution Prospect",
+    "description": "<strong>Assailed from Every Angle:</strong> Friendly <strong>HERNKYN</strong> units have the following ability:<br><br><strong>Guerrilla Adepts:</strong> In your Shooting phase, when this unit has shot, select one enemy unit hit by those attacks. That enemy unit is <strong>assailed</strong>:<br><br>• Friendly <strong>LEAGUES OF VOTANN</strong> units' ranged attacks that target an <strong>assailed</strong> enemy unit have <strong>[IGNORES COVER]</strong>."
   }
 }

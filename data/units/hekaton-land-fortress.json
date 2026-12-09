@@ -117,7 +117,7 @@
       }
     ]
   },
-  "abilities": ["multicog-targeting"],
+  "abilities": ["multicog-targeting", "hekaton-transport"],
   "coreAbilities": ["deadly-demise-d6"],
   "wargear": ["panspectral-scanner"],
   "wargearOptions": [

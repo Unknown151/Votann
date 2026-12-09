@@ -9,7 +9,7 @@ plain JS, but the model and rules apply to any stack.
 ## 1. Concept
 
 Instead of choosing a **single** detachment, the army is given a pool of
-**Detachment Points (DP)** — **2** at Incursion (≤ 1,000 pts), **3** at Strike Force and up. The player toggles on any combination of
+**Detachment Points (DP)** — **2** at Incursion (≤ 1,000 pts), **3** at Strike Force (≤ 2,000) and Onslaught. The player toggles on any combination of
 detachments whose DP costs sum to **≤ the budget**. Every selected detachment
 contributes its **rule**, its **stratagems**, and its **enhancements** simultaneously.
 
@@ -256,7 +256,8 @@ Also provide:
    ```js
    const DP_BUDGET_BY_SIZE = [
      { maxPoints: 1000,     dp: 2, label: 'Incursion' },
-     { maxPoints: Infinity, dp: 3, label: 'Strike Force' },
+     { maxPoints: 2000,     dp: 3, label: 'Strike Force' },
+     { maxPoints: Infinity, dp: 3, label: 'Onslaught' },
    ];
    function detachmentPointBudget() {
      if (!(pointsLimit > 0)) return 3;           // no limit set → full budget

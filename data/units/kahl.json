@@ -42,7 +42,7 @@
       }
     ]
   },
-  "abilities": ["kindred-hero", "seized-opportunity"],
+  "abilities": ["strategic-commander", "kindred-hero", "seized-opportunity"],
   "wargearExclusiveChoices": ["rampart-crest", "teleport-crest"],
   "leaderBonus": {
     "text": "LETHAL HITS (all weapons)",

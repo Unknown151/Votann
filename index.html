@@ -608,14 +608,14 @@
                     </div>
                     <div class="buff-dropdown-item" data-strat="optimalApp" data-hearthfyre="true" onclick="toggleStratagemItem('optimalApp', event)">
                         <span class="buff-item-icon">⚙</span>
-                        <div class="buff-item-label"><div class="buff-item-name">Optimal Application</div><div class="buff-item-desc">Brôkhyr/Steeljacks/Evaluator: Re-roll Hit 1</div></div>
+                        <div class="buff-item-label"><div class="buff-item-name">Optimal Application</div><div class="buff-item-desc">Spend 1YP: ranged Re-roll Hit 1 (all units)</div></div>
                         <div class="buff-item-switch"></div>
                     </div>
                 </div>
             </div>
         </div>
     </header>
-    <div class="version-line" id="version-line">11th Edition - Version 0.9.0</div>
+    <div class="version-line" id="version-line">11th Edition - Version 0.10.0</div>
     <main class="container">
         <div id="units-tab" class="tab-content active" role="tabpanel" aria-label="Army view">
             <div id="units-container"><div class="loading">Loading units...</div></div>
@@ -961,7 +961,7 @@ const DETACHMENTS = {
         unique: null,
         ruleId: 'hearthfyre-arsenal-rule',
         ruleType: 'Detachment Rule — Hearthfyre Arsenal',
-        ruleDescription: '<strong>Forge Masters:</strong> At the end of your Command phase, you gain <strong>1YP</strong> for each objective marker you control that is not within your deployment zone and has one or more <strong>IRON-MASTER</strong> and/or <strong>MEMNYR STRATEGIST</strong> models from your army within range of it (to a maximum of <strong>2YP</strong> gained from this Detachment rule per turn).<br><br><strong>Optimal Application:</strong> In your Shooting phase, each time a <strong>BRÔKHYR</strong>, <strong>IRONKIN STEELJACKS</strong> or <strong>ARKANYST EVALUATOR</strong> unit from your army is selected to shoot, you can spend <strong>1YP</strong>. If you do, until the end of the phase, each time a model in that unit makes an attack, <strong>re-roll a Hit roll of 1</strong>.'
+        ruleDescription: '<strong>Optimal Application:</strong> At the end of your Command phase, you gain <strong>1YP</strong> for each objective marker you control that is not within your deployment zone.<br><br>• Friendly <strong>BRÔKHYR</strong>, <strong>IRONKIN STEELJACKS</strong> and <strong>ARKANYST EVALUATOR</strong> units\' attacks can <strong>re-roll Hit rolls of 1</strong>.<br><br>• In your Shooting phase, when a friendly <strong>LEAGUES OF VOTANN</strong> unit is <strong>selected to shoot</strong>, you can spend <strong>1YP</strong>. If you do, that unit\'s attacks can <strong>re-roll Hit rolls of 1</strong>.'
     },
     'armoured-trailblazers': {
         name: 'Armoured Trailblazers',
@@ -1006,17 +1006,18 @@ const DETACHMENTS = {
         unique: null,
         ruleId: 'persecution-prospect-rule',
         ruleType: 'Detachment Rule — Persecution Prospect',
-        ruleDescription: '<em>Detachment rule to be added.</em>'
+        ruleDescription: '<strong>Assailed from Every Angle:</strong> Friendly <strong>HERNKYN</strong> units have the following ability:<br><br><strong>Guerrilla Adepts:</strong> In your Shooting phase, when this unit has shot, select one enemy unit hit by those attacks. That enemy unit is <strong>assailed</strong>:<br><br>• Friendly <strong>LEAGUES OF VOTANN</strong> units\' ranged attacks that target an <strong>assailed</strong> enemy unit have <strong>[IGNORES COVER]</strong>.'
     }
 };
 // Detachment Points: the pool to spend on detachments scales with game size.
-// Incursion (up to 1,000 pts) gets 2 DP; Strike Force and larger (or no limit set) get 3 DP.
+// Incursion (up to 1,000 pts) gets 2 DP; Strike Force and Onslaught (or no limit set) get 3 DP.
 const DP_BUDGET_BY_SIZE = [
     { maxPoints: 1000, dp: 2, label: 'Incursion' },
-    { maxPoints: Infinity, dp: 3, label: 'Strike Force' }
+    { maxPoints: 2000, dp: 3, label: 'Strike Force' },
+    { maxPoints: Infinity, dp: 3, label: 'Onslaught' }
 ];
 function dpBudgetTier() {
-    if (!(pointsLimit > 0)) return DP_BUDGET_BY_SIZE[DP_BUDGET_BY_SIZE.length - 1];
+    if (!(pointsLimit > 0)) return DP_BUDGET_BY_SIZE[1]; // no limit → Strike Force budget
     return DP_BUDGET_BY_SIZE.find(t => pointsLimit <= t.maxPoints);
 }
 function detachmentPointBudget() { return dpBudgetTier().dp; }
@@ -1847,9 +1848,8 @@ function renderSoloUnitCard(entry) {
 
     // Firebase Control (Brandfast Oathband): Sustained Hits 1 on ranged for INFANTRY units
     const firebaseActive = stratagemState.firebase && (unit.keywords || []).includes('INFANTRY');
-    // Optimal Application (Hearthfyre Arsenal): Re-roll Hit 1 on ranged for Brôkhyr/Ironkin Steeljacks/Arkanyst Evaluator
-    const optimalAppKws = ['BRÔKHYR', 'IRONKIN STEELJACKS', 'ARKANYST EVALUATOR'];
-    const optimalAppActive = stratagemState.optimalApp && (unit.keywords || []).some(k => optimalAppKws.includes(k));
+    // Optimal Application (Hearthfyre Arsenal): Re-roll Hit 1
+    const optimalAppActive = optimalAppFor(unit.keywords);
     const closestBonuses = closestActive ? getClosestBonusesForUnit(entry.unit, null) : { apImprove: false, rerollHit: false };
 
     // Check if Ironskein enhancement is active (for solo leaders)
@@ -2061,9 +2061,8 @@ function renderLedUnitCard(ledUnit) {
     // Applies to the whole led unit if the bodyguard is INFANTRY
     const firebaseActive = stratagemState.firebase && (bodyguard.keywords || []).includes('INFANTRY');
     // Optimal Application (Hearthfyre Arsenal): Re-roll Hit 1 for Brôkhyr/Ironkin Steeljacks/Arkanyst Evaluator
-    const optimalAppKws = ['BRÔKHYR', 'IRONKIN STEELJACKS', 'ARKANYST EVALUATOR'];
-    const optimalAppActiveLeader = stratagemState.optimalApp && (leader.keywords || []).some(k => optimalAppKws.includes(k));
-    const optimalAppActiveBodyguard = stratagemState.optimalApp && (bodyguard.keywords || []).some(k => optimalAppKws.includes(k));
+    const optimalAppActiveLeader = optimalAppFor(leader.keywords);
+    const optimalAppActiveBodyguard = optimalAppFor(bodyguard.keywords);
 
     // Filter grantsAbilities to only weapon-applicable ones (exclude invuln, etc.)
     const nonWeaponAbilities = ['invuln-5'];
@@ -2314,9 +2313,19 @@ function renderBodyguardInvuln(bodyguard, leader) {
 }
 
 // Render weapons section
-function renderWeapons(weapons, inheritedAbilities = [], appliesTo = null, furyActive = false, closestActive = false, closestBonuses = {}, firebaseActive = false, optimalAppActive = false) {
-    const rangedHtml = weapons.ranged?.length ? renderWeaponCategory('ranged', weapons.ranged, inheritedAbilities, appliesTo, furyActive, closestActive, closestBonuses, firebaseActive, optimalAppActive) : '';
-    const meleeHtml = weapons.melee?.length ? renderWeaponCategory('melee', weapons.melee, inheritedAbilities, appliesTo, false, closestActive, closestBonuses, false, false) : ''; // Fury, firebase and optimalApp only affect ranged
+// Optimal Application (Hearthfyre Arsenal). BRÔKHYR / IRONKIN STEELJACKS / ARKANYST EVALUATOR
+// units always re-roll Hit 1 (all attacks); any LEAGUES OF VOTANN unit can spend 1YP when
+// selected to shoot for the same on its ranged attacks — that's what the ⚙ toggle represents.
+const OPTIMAL_APP_KWS = ['BRÔKHYR', 'IRONKIN STEELJACKS', 'ARKANYST EVALUATOR'];
+function optimalAppFor(keywords) {
+    if (!isDetachmentActive('hearthfyre-arsenal')) return { ranged: false, melee: false };
+    const passive = (keywords || []).some(k => OPTIMAL_APP_KWS.includes(k));
+    return { ranged: passive || stratagemState.optimalApp, melee: passive };
+}
+function renderWeapons(weapons, inheritedAbilities = [], appliesTo = null, furyActive = false, closestActive = false, closestBonuses = {}, firebaseActive = false, optimalApp = null) {
+    const oa = optimalApp || { ranged: false, melee: false };
+    const rangedHtml = weapons.ranged?.length ? renderWeaponCategory('ranged', weapons.ranged, inheritedAbilities, appliesTo, furyActive, closestActive, closestBonuses, firebaseActive, oa.ranged) : '';
+    const meleeHtml = weapons.melee?.length ? renderWeaponCategory('melee', weapons.melee, inheritedAbilities, appliesTo, false, closestActive, closestBonuses, false, oa.melee) : ''; // Fury and firebase only affect ranged
 
     return `<div class="weapons">${rangedHtml}${meleeHtml}</div>`;
 }
@@ -2439,8 +2448,8 @@ function renderWeapon(weapon, type, inheritedAbilities, appliesTo, furyActive = 
         allAbilities.push({ id: 'firebase-control', display: 'Sustained Hits 1', inherited: false, stratBuff: true, closestBuff: false });
     }
 
-    // Add Re-roll Hit 1 from Optimal Application (Hearthfyre Arsenal, ranged only)
-    if (optimalAppActive && type === 'ranged') {
+    // Add Re-roll Hit 1 from Optimal Application (Hearthfyre Arsenal; caller decides ranged/melee)
+    if (optimalAppActive) {
         allAbilities.push({ id: 'hearthfyre-arsenal-rule', display: 'Re-roll Hit 1', inherited: false, stratBuff: true, closestBuff: false });
     }
 
@@ -4171,7 +4180,7 @@ function toggleOptimalAppFab() {
     if (item) item.classList.toggle('active', stratagemState.optimalApp);
     // Sync FAB visual
     document.getElementById('optimalapp-fab').classList.toggle('active', stratagemState.optimalApp);
-    if (stratagemState.optimalApp) showToast('Remember to spend 1YP per Brôkhyr / Ironkin Steeljacks / Arkanyst Evaluator unit shooting', 'warn', 4000);
+    if (stratagemState.optimalApp) showToast('Remember to spend 1YP for each unit when it is selected to shoot (Brôkhyr / Steeljacks / Evaluator re-roll Hit 1 for free)', 'warn', 4000);
     saveGameState();
     updateBuffButton();
     renderUnits();

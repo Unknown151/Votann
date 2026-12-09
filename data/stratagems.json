@@ -412,7 +412,7 @@
     "cpCost": 1,
     "ypCost": 0,
     "summary": "Disembark one unit from a TRANSPORT at the end of any of your phases. Cannot charge this turn.",
-    "when": "End of any of your phases, if units from your army have Hostile Acquisition.",
+    "when": "End of any of your phases.",
     "target": "One LEAGUES OF VOTANN TRANSPORT unit from your army.",
     "effect": "One LEAGUES OF VOTANN unit embarked within that TRANSPORT can disembark. When doing so, models in that unit can be set up anywhere on the battlefield wholly within 6\" of your TRANSPORT. That unit cannot declare a charge in the same turn, but can otherwise act normally in the remainder of the turn.",
     "detachment": "brandfast-oathband"
@@ -681,12 +681,12 @@
     "phases": [
       "shooting"
     ],
-    "cpCost": 2,
+    "cpCost": 1,
     "ypCost": 0,
-    "summary": "BRÔKHYR THUNDERKYN ignores all modifiers to BS, Hit rolls, Wound rolls, and AP this phase.",
-    "when": "Your Shooting phase.",
-    "target": "One Brôkhyr Thunderkyn unit from your army that has not been selected to shoot this phase.",
-    "effect": "Until the end of the phase, each time a model in your unit makes an attack, you can ignore any or all modifiers to the following: that attack's Ballistic Skill characteristic; the Hit roll; the Wound roll; that attack's Armour Penetration characteristic.",
+    "summary": "BRÔKHYR/IRONKIN STEELJACKS ignore modifiers to BS and Hit rolls (spend 1YP: Wound rolls too).",
+    "when": "Your Shooting phase, when a friendly BRÔKHYR/IRONKIN STEELJACKS unit is selected to shoot.",
+    "target": "That BRÔKHYR/IRONKIN STEELJACKS unit.",
+    "effect": "Your unit's attacks can ignore modifiers to: BS; Hit rolls; if you spend 1YP, Wound rolls.",
     "detachment": "hearthfyre-arsenal"
   },
   "preventative-purge": {
@@ -728,10 +728,10 @@
     ],
     "cpCost": 1,
     "ypCost": 0,
-    "summary": "If unit Remained Stationary this turn, it can make a free Normal move after shooting.",
-    "when": "Your Shooting phase, just after a Brôkhyr, Ironkin Steeljacks or Arkanyst Evaluator unit from your army has shot.",
-    "target": "That BRÔKHYR, IRONKIN STEELJACKS or ARKANYST EVALUATOR unit.",
-    "effect": "If your unit Remained Stationary in your Movement phase this turn, it can make a Normal move.",
+    "summary": "After shooting, an unengaged Brôkhyr/Steeljacks unit moves up to 5\" to end within range of an objective. No charge or embark.",
+    "when": "Your Shooting phase, when a friendly BRÔKHYR/IRONKIN STEELJACKS unit has shot.",
+    "target": "That BRÔKHYR/IRONKIN STEELJACKS unit.",
+    "effect": "If your unit is unengaged, your unit can make a Normal move of up to 5\", and must end that move within range of an objective. Your unit is not eligible to declare a charge or embark within a TRANSPORT until the end of the turn.",
     "detachment": "hearthfyre-arsenal"
   },
   "delayed-fire-rounds": {

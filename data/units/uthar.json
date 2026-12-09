@@ -43,7 +43,7 @@
       }
     ]
   },
-  "abilities": ["ancestral-fortune", "grim-efficiency"],
+  "abilities": ["strategic-commander", "ancestral-fortune", "tactical-leader"],
   "wargear": ["rampart-crest"],
   "leaderBonus": {
     "text": "5+ Invulnerable Save • 1CP discount 1/round",

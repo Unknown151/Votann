@@ -54,7 +54,7 @@
       }
     ]
   },
-  "abilities": ["break-the-foe", "relentless-avalanche"],
+  "abilities": ["strategic-commander", "break-the-foe", "relentless-avalanche"],
   "coreAbilities": ["feel-no-pain-4"],
   "wargear": [],
   "leaderBonus": {

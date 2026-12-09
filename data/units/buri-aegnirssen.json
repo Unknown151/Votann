@@ -56,7 +56,7 @@
       }
     ]
   },
-  "abilities": ["grudge-fuelled-fortitude", "unhinged-vengeance"],
+  "abilities": ["strategic-commander", "grudge-fuelled-fortitude", "unhinged-vengeance"],
   "coreAbilities": ["lone-operative", "stealth"],
   "wargear": [],
   "wargearOptions": []
