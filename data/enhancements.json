@@ -2,11 +2,11 @@
   "bastion-shield": {
     "name": "Bastion Shield",
     "type": "Enhancement (25 pts)",
-    "restriction": "Leagues of Votann only",
+    "restriction": "LEAGUES OF VOTANN model only",
     "detachment": "hearthband",
     "points": 25,
     "short": "Worsen AP of ranged attacks within 12\" (18\" for 1YP).",
-    "description": "Each time a ranged attack targets the bearer's unit, if the attacking model is within 12\", <strong>worsen the AP</strong> of that attack by 1. If you spend <strong>1YP</strong>, until the end of the phase, if the attacking model is within 18\", worsen the AP by 1 instead."
+    "description": "Each time a ranged attack targets the bearer's unit, if the attacking model is within <strong>12\"</strong> of the bearer's unit, worsen the Armour Penetration characteristic of that attack by <strong>1</strong>. If you spend <strong>1YP</strong>, until the end of the phase, if the attacking model is within <strong>18\"</strong> of the bearer's unit, worsen the Armour Penetration characteristic of that attack by <strong>1</strong> instead."
   },
   "quake-multigenerator": {
     "name": "Quake Multigenerator",
@@ -51,7 +51,7 @@
   "oathbound-speculator": {
     "name": "Oathbound Speculator",
     "type": "Enhancement (30 pts)",
-    "restriction": "Leagues of Votann only",
+    "restriction": "LEAGUES OF VOTANN model only",
     "detachment": "needgaard-oathband",
     "points": 30,
     "short": "Re-roll Wound 1s; better when spending YP.",
@@ -60,7 +60,7 @@
   "dead-reckoning": {
     "name": "Dead Reckoning",
     "type": "Enhancement (10 pts)",
-    "restriction": "Leagues of Votann only",
+    "restriction": "LEAGUES OF VOTANN model only",
     "detachment": "needgaard-oathband",
     "points": 10,
     "short": "Gain 1YP at end of turn if you spent none.",
@@ -79,7 +79,7 @@
   "ancestral-crest": {
     "name": "Ancestral Crest",
     "type": "Enhancement (15 pts)",
-    "restriction": "Leagues of Votann only",
+    "restriction": "LEAGUES OF VOTANN model only",
     "detachment": "needgaard-oathband",
     "points": 15,
     "short": "Improves Command Re-roll use on the bearer.",
