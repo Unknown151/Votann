@@ -23,7 +23,8 @@
   "ironskein": {
     "name": "Ironskein",
     "type": "Enhancement (10 pts)",
-    "restriction": "Leagues of Votann only",
+    "restriction": "Kâhl only",
+    "restrictedTo": ["kahl"],
     "detachment": [
       "hearthband",
       "hearthguard-covenant"
