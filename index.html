@@ -628,7 +628,7 @@
             </div>
         </div>
     </header>
-    <div class="version-line" id="version-line">11th Edition - Version 0.11.2</div>
+    <div class="version-line" id="version-line">11th Edition - Version 0.11.3</div>
     <main class="container">
         <div id="units-tab" class="tab-content active" role="tabpanel" aria-label="Army view">
             <div id="units-container"><div class="loading">Loading units...</div></div>
@@ -3301,12 +3301,14 @@ function renderInstanceEnhancementSelector(instance) {
     const unit = units[instance.unitId];
     if (!unit) return '';
     // Epic Hero units cannot have enhancements or upgrades
-    if (unit.isLeader && unit.isEpicHero) return '';
+    if (unit.isEpicHero) return '';
 
     // Eligible character for normal (non-Upgrade) enhancements: the unit itself if it's a
-    // non-Epic leader, otherwise a non-Epic attached leader.
+    // non-Epic CHARACTER (leader or not, e.g. Arkanyst Evaluator), otherwise a non-Epic
+    // attached leader.
     let normalCharId = null;
-    if (unit.isLeader && !unit.isEpicHero) normalCharId = instance.unitId;
+    const isCharacter = unit.isLeader || (unit.keywords || []).includes('CHARACTER');
+    if (isCharacter) normalCharId = instance.unitId;
     else if (instance.leaderId && units[instance.leaderId] && !units[instance.leaderId].isEpicHero) normalCharId = instance.leaderId;
     const normalChar = normalCharId ? units[normalCharId] : null;
 
