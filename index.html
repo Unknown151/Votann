@@ -628,7 +628,7 @@
             </div>
         </div>
     </header>
-    <div class="version-line" id="version-line">11th Edition - Version 0.11.6</div>
+    <div class="version-line" id="version-line">11th Edition - Version 0.11.7</div>
     <main class="container">
         <div id="units-tab" class="tab-content active" role="tabpanel" aria-label="Army view">
             <div id="units-container"><div class="loading">Loading units...</div></div>
@@ -1751,19 +1751,36 @@ function importOfficialList(text) {
         if (pu.group && pu.role) (groups[pu.group] ||= {})[pu.role] = pu;
         if (pu.warlord) notes.push(`Warlord: ${pu.name}`);
     });
-    // The official app sometimes lists a Bodyguard in an "Attached Unit" block without its
-    // Leader (the leader shows up under CHARACTERS instead). If exactly one datasheet can lead
-    // that unit and an unattached copy of it is in the export, attach it (e.g. Berehk → Beserks).
+    // Official-app export quirk: a Bodyguard is sometimes shown in an "Attached Unit" block
+    // WITHOUT its Leader, while the same unit is ALSO listed again under OTHER DATASHEETS and
+    // the leader under CHARACTERS. The app's own total counts that unit once. So:
+    //  1. If an identical copy exists outside the attached blocks and the unit lines exceed
+    //     the official total by enough to cover it, treat that copy as a duplicate.
+    //  2. Attach the leader if exactly one unattached character in the export can lead it.
+    const linesTotal = parsed.units.filter(u => u.unitId).reduce((t, u) => t + u.points, 0);
+    let gap = parsed.titlePoints ? linesTotal - parsed.titlePoints : 0;
+    const sig = u => `${u.unitId}|${u.points}|` + u.items.map(i => `${i.n}x${importNorm(i.name)}`).join(',');
+    const taken = new Set(Object.values(groups).map(x => x.leader).filter(Boolean));
     Object.values(groups).forEach(g => {
-        if (!g.bodyguard || g.leader) return;
-        const possible = Object.values(units).filter(u => (u.canLead || []).includes(g.bodyguard.unitId));
-        if (possible.length !== 1) return;
-        const taken = new Set(Object.values(groups).map(x => x.leader).filter(Boolean));
-        const L = parsed.units.find(x => x.unitId === possible[0].id && !x.role && !taken.has(x));
-        if (!L) return;
-        L.role = 'leader';
-        g.leader = L;
-        notes.push(`${L.name} attached to ${g.bodyguard.name} — the export listed them separately, and ${L.name} is the only possible leader.`);
+        const B = g.bodyguard;
+        if (!B || g.leader) return;
+        const twin = parsed.units.find(x => x !== B && !x.group && !x.duplicate && x.unitId && sig(x) === sig(B));
+        if (twin && twin.points <= gap) {
+            twin.duplicate = true;
+            gap -= twin.points;
+            notes.push(`${B.name} was listed twice in the export (attached block and again on its own) — the official total counts it once, so it was imported once.`);
+        }
+        const candidates = parsed.units.filter(x => x.unitId && !x.role && !x.duplicate && !taken.has(x)
+            && (units[x.unitId].canLead || []).includes(B.unitId));
+        if (candidates.length === 1) {
+            const L = candidates[0];
+            L.role = 'leader';
+            g.leader = L;
+            taken.add(L);
+            notes.push(`${L.name} attached to ${B.name} — the export listed the leader separately.`);
+        } else if (candidates.length > 1) {
+            notes.push(`${B.name} has no leader in the export and several characters could lead it (${[...new Set(candidates.map(c => c.name))].join(', ')}) — attach one in the Builder.`);
+        }
     });
 
     const instances = [], pointsRows = [];
@@ -1784,7 +1801,7 @@ function importOfficialList(text) {
     };
     const used = new Set();
     parsed.units.forEach(pu => {
-        if (!pu.unitId || used.has(pu)) return;
+        if (!pu.unitId || pu.duplicate || used.has(pu)) return;
         const g = pu.group ? groups[pu.group] : null;
         if (g && g.leader && g.bodyguard && (pu === g.leader || pu === g.bodyguard)) {
             const L = g.leader, B = g.bodyguard;
@@ -1832,7 +1849,7 @@ function importOfficialList(text) {
         // The title's "(N points)" is the official app's own list total; also sum the unit
         // lines, since the two don't always agree.
         officialTotal: parsed.titlePoints || 0,
-        officialLinesTotal: parsed.units.filter(u => u.unitId).reduce((t, u) => t + u.points, 0),
+        officialLinesTotal: parsed.units.filter(u => u.unitId && !u.duplicate).reduce((t, u) => t + u.points, 0),
         instances, pointsRows, warnings, notes
     };
 }
